@@ -11,9 +11,9 @@
 // differs between repositories is a setting, never a fork: SETTINGS_PATH in
 // that checkout (see readSettings).
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import {
   evaluateReviewVerdict,
@@ -522,6 +522,21 @@ export async function main({ retryDelays = [1_000, 2_000, 4_000] } = {}) {
   await post(evaluation.gate.colour, description);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Run main() only when started directly. Node resolves symlinks for import.meta.url
+// but not for argv[1], so both sides go through realpath: a start through a
+// symlinked directory must not exit 0 having posted nothing. When either path
+// cannot be resolved this answers false, because an importer (the tests) must
+// never have main() post a status. This is workstation's isCliEntry inlined: the
+// file is fetched into the runner, where no shared helper can be imported.
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) {
   await main();
 }
