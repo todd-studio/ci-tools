@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -282,6 +285,15 @@ test('the constants command publishes both provenance markers', () => {
   );
   assert.equal(constants.launchMarker, 'ws-review-launch');
   assert.equal(constants.requestMarker, 'ws-review-request');
+});
+
+test('started through a symlinked directory, the CLI still answers', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'review-verdict-link-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const linked = join(directory, 'review-gate');
+  symlinkSync(fileURLToPath(new URL('../review-gate', import.meta.url)), linked);
+  const output = execFileSync(process.execPath, [join(linked, 'review-verdict.mjs'), 'constants'], { encoding: 'utf8' });
+  assert.equal(JSON.parse(output).reviewer, 'toddreviewer01');
 });
 
 test('drafts, ordinary lanes and closed pull requests are skipped; an unreadable head refuses', () => {

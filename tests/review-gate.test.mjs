@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   dependabotAttested,
   guardedSurface,
@@ -1062,4 +1064,15 @@ test('known non-decisive reviews still let an exact-head approval pass the gate'
       assert.deepEqual(statuses.map(({ state }) => state), ['pending', 'success']);
     });
   }
+});
+
+test('started through a symlinked directory, the gate still runs main and refuses a missing run identity', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'review-gate-link-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const linked = join(directory, 'review-gate');
+  symlinkSync(fileURLToPath(new URL('../review-gate', import.meta.url)), linked);
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GITHUB_')));
+  const run = spawnSync(process.execPath, [join(linked, 'review-gate.mjs')], { encoding: 'utf8', env });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /one trusted GitHub run identity are required/);
 });

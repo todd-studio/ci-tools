@@ -7,7 +7,8 @@
 // pinned commit beside review-gate.mjs; todd-studio/workstation, whose ws and
 // router import it at start, carries a byte-identical copy its CI checks against
 // that pin's SHA-256. Change it here, then move the pins.
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export const REVIEWER_LOGIN = 'toddreviewer01';
 export const LAUNCH_MARKER = 'ws-review-launch';
@@ -748,4 +749,20 @@ async function main() {
   process.stdout.write(`${JSON.stringify(result)}\n`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+// Run main() only when started directly. Node resolves symlinks for import.meta.url
+// but not for argv[1], so both sides go through realpath: a start through a
+// symlinked directory (/tmp, /var/folders on macOS) must not exit 0 having done
+// nothing. When either path cannot be resolved this answers false, because an
+// importer (workstation's ws and router) must never have main() read its stdin.
+// This is workstation's isCliEntry inlined: the file is fetched alone into the
+// runner, where no shared helper can be imported.
+function startedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+if (startedDirectly()) await main();
