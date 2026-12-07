@@ -312,12 +312,16 @@ test('a TypeScript import rule reads imports, exports, require and dynamic impor
   assert.match(err.join(), /c\.ts does not parse as TypeScript/);
 });
 
-test('a missing boundaries file is undecided', async (t) => {
+test('a missing boundaries file is undecided; a missing registry skips and names the registry', async (t) => {
   const { dir } = boundaryRepo(t);
   fs.rmSync(path.join(dir, 'docs-site/boundaries.json'));
   const err = [];
   assert.equal(await runAsync(['boundaries', '--root', dir], { err: (m) => err.push(m), log() {} }), 2);
   assert.match(err.join(), /does not — a missing rules file/);
+  fs.rmSync(path.join(dir, 'docs-site/parts.json'));
+  const out = [];
+  assert.equal(await runAsync(['boundaries', '--root', dir], { log: (m) => out.push(m), err() {} }), 0);
+  assert.equal(out.join('\n'), 'docs parts: no docs-site/parts.json here — nothing to check');
 });
 
 test('a changed regex, a multi-line Python signature and a re-indented Python line all fire', async (t) => {

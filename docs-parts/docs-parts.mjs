@@ -521,7 +521,7 @@ export async function runAsync(argv, { log = console.log, err = console.error } 
     if (extra.length) throw new Undecided(`unknown argument ${extra[0]}`);
     const r = argv[0] === 'links' ? await links(root) : await boundaries(root);
     if (r.skipped) {
-      log(`docs parts: no ${argv[0] === 'links' ? REGISTRY : BOUNDARIES} here — nothing to check`);
+      log(`docs parts: no ${REGISTRY} here — nothing to check`);
       return 0;
     }
     for (const p of r.problems) err(`RED ${p}`);
