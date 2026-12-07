@@ -82,11 +82,10 @@ consumer fetches all four at one commit and runs `npm ci --ignore-scripts` besid
 installs `acorn` and `typescript`.
 
 Its boundary: it reads the consumer's checkout and git history and writes nothing, except that
-`refresh` rewrites the fingerprints on the pages it is given. A repository with no
-`docs-site/parts.json` is not opted in, so `coverage`, `answer` and `boundaries` say so and pass
-(`links` still checks any `code-link` fences it finds); a repository
-that has opted in passes `--require-registry` so a wrong `--root` cannot read as "nothing to
-check". ci-tools itself has no `docs-site/parts.json`.
+`refresh` rewrites the fingerprints on the pages it is given. Which checks pass without a
+`docs-site/parts.json`, and how `--require-registry` stops a wrong `--root` from reading as
+"nothing to check", is in the [README](README.md#docs-parts). ci-tools itself has no
+`docs-site/parts.json`.
 
 ### `review-gate/`: the review gate and the verdict
 

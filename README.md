@@ -76,10 +76,13 @@ run downloaded:
     npm ci --ignore-scripts --prefix docs-parts
 ```
 
-A repository with no `docs-site/parts.json` is treated as not opted in: the checks say so and
-exit 0. A wrong `--root` therefore also reads as not opted in. A consumer that has opted in should
-pass `--require-registry` to any command: a missing registry or wrong `--root` then exits 2
-("cannot decide") instead of passing. The flag is opt-in so pinned consumers keep their behaviour.
+A repository with no `docs-site/parts.json` is treated as not opted in: `coverage`, `answer` and
+`boundaries` say so and exit 0, so a wrong `--root` also reads as not opted in for them. `links`
+and `refresh` never read the registry: `links` checks the `code-link` fences on every tracked
+`*.md` page and exits 1 on a stale or missing fingerprint, with or without a registry. A consumer
+that has opted in should pass `--require-registry` to any command: a missing registry or wrong
+`--root` then exits 2 ("cannot decide") instead of passing. The flag is opt-in so pinned consumers
+keep their behaviour.
 
 Public, no secrets. Originated in todd-studio/workstation's `scripts/docs-parts.mjs` at 762394b9.
 
